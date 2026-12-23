@@ -91,7 +91,10 @@ describe("USA alerts", () => {
 });
 
 describe("fetchAlerts", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it("never rejects: failures become 'unavailable', unknown countries 'unsupported'", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
@@ -104,6 +107,9 @@ describe("fetchAlerts", () => {
   });
 
   it("fetches the Canadian collection once for many cities", async () => {
+    // Pin the clock so the fixture alert is not already expired.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ features: [feature()] })));
     vi.stubGlobal("fetch", fetchMock);
     const results = await fetchAlerts([ottawa, { ...ottawa, name: "Gatineau" }]);
